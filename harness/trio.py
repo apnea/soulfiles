@@ -202,6 +202,8 @@ def call_model(system, user, args, api_key):
             last_err = f"HTTP {e.code}: {detail}"
             if e.code in (401, 403, 404):
                 raise RuntimeError(f"fatal API error ({last_err})") from e
+            if e.code == 429 and "1113" in detail:
+                raise RuntimeError(f"fatal API error (quota/balance exhausted: {last_err})") from e
         except (urllib.error.URLError, TimeoutError, KeyError, json.JSONDecodeError) as e:
             last_err = str(e)
         time.sleep(2 ** (attempt + 1))
