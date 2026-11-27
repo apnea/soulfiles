@@ -15,3 +15,7 @@ Thumbs.db
 *.log
 # opencode
 .opencode
+
+# Experiment harness
+sessions/
+__pycache__/

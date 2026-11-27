@@ -28,6 +28,8 @@ When starting with an empty context window, read in this order:
 - `PLAN.md` - phases and current status
 - `README.md` - project overview for humans
 - `<NAME>_SOUL.md` - agent persona definitions
+- `harness/trio.py` - Phase B session runner (see `python3 harness/trio.py --help`)
+- `PROBLEMS.md` - user-supplied problems for experiment sessions
 
 ## SOUL File Contract
 
