@@ -1,44 +1,66 @@
-# Parallel Collaboration Implementation Plan
+# Experiment-First Redesign Plan
 
 ## Overview
 
-Move ARIA-NOVA-SOL from sequential collaboration (problem → ARIA → NOVA → SOL) to parallel collaboration where all three agents work simultaneously in shared Discord sessions.
+Reframe of the March 2026 plan. The original plan was design-first: resolve
+every protocol unknown in documents (DT1-DT5), then update docs (ET1-ET5),
+then build (IT1-IT4). It produced nine months of documents and zero running
+sessions. The hard unknowns here (do the personas behave differently, does
+debate converge, does one agent stall the session) are empirical and cannot
+be resolved by thinking.
+
+New principle: a crude running system comes before polished protocol
+documents. Protocol revisions come from observed sessions, not speculation.
 
 ---
 
-## Phase 1: Design Tasks (Resolve Unknowns)
+## Phase A: Reframe (docs, lean)
 
-- **DT1:** SESSION_STATE schema design
-- **DT2:** Collaboration protocol step-by-step
-- **DT3:** Discord channel structure and roles
-- **DT4:** Voting mechanism
-- **DT5:** Completion criteria for sessions
+- **A1:** Rewrite `PLAN.md` (this file); supersede Discord/Picoclaw assumptions
+- **A2:** `ARCHITECTURE.md` - the 8 requirements, referee model, and a
+  platform-agnostic harness contract; platform candidates recorded as an
+  open decision, not chosen
+- **A3:** `PROTOCOL.md` v0.1 - one short evolving protocol, budgets and
+  forced-decision rules included from day one
+- **A4:** Lean `AGENTS.md` replaces `NOT_AGENTS.md`
 
----
+## Phase B: Crudest runnable system
 
-## Phase 2: Engineering Tasks (Documentation Updates)
+- **B1:** Single-script harness: 3 agent loops sharing a markdown board,
+  same model, a small referee enforcing turns and budgets
+- **B2:** Ugly, disposable, running in days. Generates sessions, not a
+  final system. Becomes the baseline any platform candidate must beat.
 
-- **ET1:** Update ARIA_SOUL.md with parallel collaboration protocols
-- **ET2:** Update NOVA_SOUL.md with parallel collaboration protocols
-- **ET3:** Update SOL_SOUL.md with parallel collaboration protocols
-- **ET4:** Update TRIO_README.md with parallel workflow
-- **ET5:** Create PARALLEL_PROTOCOL.md (orchestration rules)
+## Phase C: Run and observe
 
----
+- **C1:** Run 5-10 sessions on canned problems
+- **C2:** Log what breaks: stalls, self-preference, persona collapse,
+  loops. Revise `PROTOCOL.md` from evidence; document in worklogs.
+  This replaces the old DT1-DT5 as the mechanism for resolving unknowns.
 
-## Phase 3: Implementation Tasks (Discord + Picoclaw Setup)
+## Phase D: Commit
 
-- **IT1:** Create Discord server structure
-- **IT2:** Configure 3 Picoclaw instances with SOUL files
-- **IT3:** Test session initiation and proposal-voting-lead flow
-- **IT4:** Test session lifecycle (start, collaborate, complete, archive)
-
----
-
-## Priority
-
-Phase 1 → Phase 2 → Phase 3 (sequential, each phase builds on previous)
+- **D1:** Platform selection against the harness contract, with the crude
+  system as baseline
+- **D2:** SOUL file updates to match the observed-good protocol
+- **D3:** Differentiation test and evaluation rubric (DT5-R successor)
 
 ---
 
-**Status:** Ready to iterate on Phase 1, DT1
+## Explicitly deferred
+
+Referee implementation beyond B1, Discord or any specific platform setup,
+persona polish, talkativeness/downtime behavior (roadmap items from the
+original README - revisit after Phase C).
+
+## Carried-over decisions
+
+- Referee is administrative only: budgets, phase gates, timeouts, turn
+  order. It never contributes ideas and never decides content. Its one
+  intervention is the forced-decision directive at budget exhaustion.
+- Consensus: debate-until-agree (replaces the self-vote scheme; fixes the
+  ARIA-votes-ARIA bias). User escalation remains the last resort.
+- All three agents run the same underlying model; differentiation comes
+  from SOUL files only.
+
+**Status:** Phase A in progress

@@ -36,3 +36,9 @@ This file serves as an index for all worklog entries. Individual worklog files a
 - **File**: [worklog/2026-03-28-20-00-00-shared-memory-schema-design.md](worklog/2026-03-28-20-00-00-shared-memory-schema-design.md)
 - **Time**: 20:00:00 (estimated)
 
+## 2026-11-27
+
+### Experiment-First Reframe
+- **File**: [worklog/2026-11-27-20-25-27-experiment-first-reframe.md](worklog/2026-11-27-20-25-27-experiment-first-reframe.md)
+- **Time**: 20:25:27
+

@@ -4,6 +4,12 @@ Experiments to design complementary agent persona for joint problem solving and 
 
 ### Current status
 
+**2026-11 redesign:** the project is being rebuilt around an
+experiment-first approach - run crude sessions first, fix the protocol
+from what breaks. See `PLAN.md`, `ARCHITECTURE.md`, and `PROTOCOL.md`.
+The March 2026 parallel-collaboration plan (Discord + Picoclaw) is
+superseded.
+
 **ARIA-NOVA-SOL Trio**
 
 - `ARIA_SOUL.md` - The analytical strategist/archetype (Monitor Evaluator, high conscientiousness, risk-averse)
@@ -33,6 +39,4 @@ Leadership flows naturally to whoever's strengths match current task phase, with
 
 ### Roadmap
 
-- flesh out agent interaction
-- talkativeness - how do agents start conversations (during tasks or downtime)
-- downtime - what do agents do when they are not actively working on a problem
+See `PLAN.md` - phases A through D of the experiment-first redesign.
