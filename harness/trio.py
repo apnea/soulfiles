@@ -696,7 +696,12 @@ def parse_args(argv):
     ap.add_argument("--selftest", action="store_true", help="run offline unit checks and exit")
     ap.add_argument("--session-id", help="session directory name (default timestamp)")
     ap.add_argument("--base-url", default=DEFAULT_BASE_URL, help=f"default {DEFAULT_BASE_URL}")
-    ap.add_argument("--api-key", default=None, help="default: ZAI_API_KEY env var")
+    ap.add_argument("--api-key", default=None, help="default: ZAI_API_KEY env var, then .env.local file")
+    ap.add_argument(
+        "--api-key-file",
+        default=str(REPO_ROOT / ".env.local"),
+        help="fallback file whose first line is the API key (default .env.local, gitignored)",
+    )
     args = ap.parse_args(argv)
     if args.selftest:
         return args
@@ -705,7 +710,14 @@ def parse_args(argv):
     if not args.dry_run:
         args.api_key = args.api_key or os.environ.get("ZAI_API_KEY")
         if not args.api_key:
-            ap.error("ZAI_API_KEY env var not set (or use --dry-run)")
+            kf = Path(args.api_key_file)
+            if kf.exists():
+                args.api_key = kf.read_text(encoding="utf-8").strip().splitlines()[0]
+        if not args.api_key:
+            ap.error(
+                "no API key: set ZAI_API_KEY, use --api-key, or put the key "
+                "in .env.local (gitignored)"
+            )
     return args
 
 
