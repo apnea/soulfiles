@@ -63,4 +63,6 @@ original README - revisit after Phase C).
 - All three agents run the same underlying model; differentiation comes
   from SOUL files only.
 
-**Status:** Phase A in progress
+**Status:** Phase B complete - smoke test passed (consensus reached,
+breakages logged). Phase C ready: needs user-supplied problems in
+PROBLEMS.md, then 5-10 observed sessions.
