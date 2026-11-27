@@ -153,13 +153,18 @@ def extract_declaration(text):
 
 
 def check_consensus(active, agrees):
-    """All active agents agreed on the identical normalized answer."""
+    """Semantic consensus (finding from session smoke-1).
+
+    Agents restate a shared answer in their own words, so requiring
+    identical strings never fires. Instead: consensus when every active
+    agent has an AGREE declaration and nobody is objecting. The
+    canonical answer is the most recent AGREE text (insertion order).
+    A formal ratification round is a candidate protocol revision if
+    Phase C shows misaligned agreement.
+    """
     if set(agrees.keys()) < set(active):
         return None
-    answers = {norm_answer(a) for a in agrees.values()}
-    if len(answers) != 1:
-        return None
-    return agrees[next(iter(agrees))]
+    return list(agrees.values())[-1]
 
 
 # --------------------------------------------------------------------------
@@ -177,6 +182,9 @@ def call_model(system, user, args, api_key):
         ],
         "temperature": args.temperature,
         "max_tokens": args.max_post_tokens,
+        # GLM thinking models otherwise spend the whole max_tokens budget on
+        # reasoning and return empty content (observed on smoke-1).
+        "thinking": {"type": "enabled" if args.thinking else "disabled"},
     }
     headers = {
         "Content-Type": "application/json",
@@ -189,14 +197,18 @@ def call_model(system, user, args, api_key):
             req = urllib.request.Request(url, data=body, headers=headers)
             with urllib.request.urlopen(req, timeout=120) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
-            content = data["choices"][0]["message"].get("content")
+            content = (data["choices"][0]["message"].get("content") or "").strip()
+            if not content:
+                last_err = "empty content (thinking consumed max_tokens; disable thinking or raise --max-post-tokens)"
+                time.sleep(2 ** (attempt + 1))
+                continue
             usage = data.get("usage", {})
             pt = usage.get("prompt_tokens")
             ct = usage.get("completion_tokens")
             source = "api"
             if pt is None or ct is None:
-                pt, ct, source = est_tokens(system) + est_tokens(user), est_tokens(content or ""), "estimate"
-            return content.strip(), int(pt), int(ct), source
+                pt, ct, source = est_tokens(system) + est_tokens(user), est_tokens(content), "estimate"
+            return content, int(pt), int(ct), source
         except urllib.error.HTTPError as e:
             detail = e.read().decode("utf-8", "replace")[:300]
             last_err = f"HTTP {e.code}: {detail}"
@@ -354,6 +366,9 @@ class Session:
     # -- board operations --------------------------------------------------
 
     def post(self, author, text, quiet=False):
+        # Agents sometimes echo the board's "[#N AUTHOR]" header format;
+        # strip a leading echo so posts start with their actual content.
+        text = re.sub(r"^\s*\[#\d+\s+\w+\]\s*", "", text)
         p = {
             "id": (self.posts[-1]["id"] + 1) if self.posts else 1,
             "author": author,
@@ -643,11 +658,10 @@ def selftest():
     check("pass detect", bool(PASS_RE.match("pass")))
     check("no false agree", extract_declaration("I disagree with AGREE: as a concept") == (None, None))
 
-    a1 = {"ARIA": "Do X", "NOVA": "do x", "SOL": "  DO X  "}
-    a2 = {"ARIA": "Do X", "NOVA": "Do Y", "SOL": "Do X"}
-    check("consensus match", check_consensus(AGENTS, a1) == "Do X")
-    check("consensus mismatch", check_consensus(AGENTS, a2) is None)
-    check("consensus missing", check_consensus(["ARIA", "NOVA"], {"ARIA": "x"}) is None)
+    a1 = {"ARIA": "Do X with safeguards", "NOVA": "do x, but wilder", "SOL": "  DO X  "}
+    check("consensus all agree (any wording, canonical=last)", check_consensus(AGENTS, a1) == "  DO X  ")
+    check("consensus missing when one absent", check_consensus(AGENTS, {"ARIA": "x"}) is None)
+    check("consensus missing when partial", check_consensus(AGENTS, {"ARIA": "x", "NOVA": "y"}) is None)
 
     fake_args = argparse.Namespace(budget=1000, max_rounds=3)
     st = new_state(fake_args, "s", "p")
@@ -689,7 +703,8 @@ def parse_args(argv):
     ap.add_argument("--model", default=DEFAULT_MODEL, help=f"default {DEFAULT_MODEL}")
     ap.add_argument("--budget", type=int, default=100000, help="per-agent token budget (default 100000)")
     ap.add_argument("--max-rounds", type=int, default=8, help="discuss round cap (default 8)")
-    ap.add_argument("--max-post-tokens", type=int, default=700, help="max_tokens per LLM call")
+    ap.add_argument("--max-post-tokens", type=int, default=800, help="max_tokens per LLM call")
+    ap.add_argument("--thinking", action="store_true", help="enable GLM thinking mode (needs much larger --max-post-tokens)")
     ap.add_argument("--temperature", type=float, default=0.7)
     ap.add_argument("--board-tail", type=int, default=40, help="board posts included in each prompt")
     ap.add_argument("--batch", action="store_true", help="skip clarify pause; fully automated")
