@@ -63,6 +63,8 @@ original README - revisit after Phase C).
 - All three agents run the same underlying model; differentiation comes
   from SOUL files only.
 
-**Status:** Phase B complete - smoke test passed (consensus reached,
-breakages logged). Phase C ready: needs user-supplied problems in
-PROBLEMS.md, then 5-10 observed sessions.
+**Status:** Phase C complete - 8/8 sessions reached consensus, no
+stalls or failures; findings in worklog/2026-11-27-23-38-47. Phase D
+ready: protocol review against observations, a deliberately
+non-convergent session, platform selection, SOUL updates. Harness
+changes from the batch are uncommitted pending user instruction.

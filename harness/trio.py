@@ -182,9 +182,10 @@ def call_model(system, user, args, api_key):
         ],
         "temperature": args.temperature,
         "max_tokens": args.max_post_tokens,
-        # GLM thinking models otherwise spend the whole max_tokens budget on
-        # reasoning and return empty content (observed on smoke-1).
-        "thinking": {"type": "enabled" if args.thinking else "disabled"},
+        # GLM models always think now (HTTP 1210 on thinking "disabled",
+        # observed 2026-11-27). Mimic opencode's proven shape: no thinking
+        # field, reasoning_effort low; high needs larger max_tokens.
+        "reasoning_effort": "high" if args.thinking else "low",
     }
     headers = {
         "Content-Type": "application/json",
@@ -379,13 +380,21 @@ class Session:
         self.board_path.write_text(
             render_board(self.session_id, self.state["problem"], self.posts), encoding="utf-8"
         )
+        # persist state after every post so aborted runs stay resumable
+        save_state(self.state_path, self.state)
         if not quiet:
             print(f"[#{p['id']} {author}] {p['text'][:160]}{'...' if len(p['text']) > 160 else ''}")
         return p
 
     # -- referee operations ------------------------------------------------
 
+    def log(self, msg):
+        line = f"[{now_ts()}] {msg}"
+        with open(self.dir / "harness.log", "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+
     def announce(self, msg):
+        self.log(f"REFEREE: {msg[:200]}")
         self.post("REFEREE", msg)
 
     def active_agents(self):
@@ -428,6 +437,7 @@ class Session:
             self.fail_counts[agent] = 0
         except RuntimeError as e:
             self.fail_counts[agent] += 1
+            self.log(f"TURN FAIL {agent} ({self.fail_counts[agent]}x): {e}")
             print(f"!! {agent} turn failed ({self.fail_counts[agent]}x): {e}", file=sys.stderr)
             if self.fail_counts[agent] >= 3:
                 self.state["unavailable"].append(agent)
@@ -479,17 +489,43 @@ class Session:
         if self.args.batch:
             st["criteria"] = "(batch mode: none confirmed)"
             self.announce("USER did not answer (batch mode); proceed with the problem as stated.")
+        elif self.args.clarify_answers:
+            text = Path(self.args.clarify_answers).read_text(encoding="utf-8").strip()
+            criteria = None
+            answer_lines = []
+            for line in text.splitlines():
+                if line.upper().startswith("CRITERIA:"):
+                    criteria = line.split(":", 1)[1].strip()
+                else:
+                    answer_lines.append(line)
+            answers = "\n".join(answer_lines).strip()
+            if answers:
+                self.post("USER", answers)
+            if criteria:
+                st["criteria"] = criteria
+                st["criteria_confirmed"] = True
+                self.post("USER", f"CRITERIA CONFIRMED: {criteria}")
+            else:
+                st["criteria"] = "(none confirmed)"
+                self.announce("No criteria confirmed; proceed with the problem as stated.")
         else:
             print("\n--- CLARIFY PAUSE ---")
             print("Type your answers to the agents (multi-line, end with empty line).")
             answers = read_multiline()
+            crit = ""
+            try:
+                crit = input("Success criteria (or press Enter to skip): ").strip()
+            except EOFError:
+                pass
             if answers.strip():
                 self.post("USER", answers)
-            crit = input("Success criteria (or press Enter to skip): ").strip()
             if crit:
                 st["criteria"] = crit
                 st["criteria_confirmed"] = True
                 self.post("USER", f"CRITERIA CONFIRMED: {crit}")
+            elif not answers.strip():
+                st["criteria"] = "(none confirmed)"
+                self.announce("USER unavailable (no tty input); proceed with the problem as stated.")
             else:
                 st["criteria"] = "(skipped by user)"
                 self.announce("USER skipped criteria confirmation.")
@@ -596,7 +632,10 @@ class Session:
             return
         print("\n--- INTERLUDE --- [text]=inject | budget +N | override <text> | quit")
         while True:
-            cmd = input("[you] ").strip()
+            try:
+                cmd = input("[you] ").strip()
+            except EOFError:
+                return
             if not cmd:
                 return
             if cmd == "quit":
@@ -704,10 +743,11 @@ def parse_args(argv):
     ap.add_argument("--budget", type=int, default=100000, help="per-agent token budget (default 100000)")
     ap.add_argument("--max-rounds", type=int, default=8, help="discuss round cap (default 8)")
     ap.add_argument("--max-post-tokens", type=int, default=800, help="max_tokens per LLM call")
-    ap.add_argument("--thinking", action="store_true", help="enable GLM thinking mode (needs much larger --max-post-tokens)")
+    ap.add_argument("--thinking", action="store_true", help="reasoning_effort high (default low; needs larger --max-post-tokens)")
     ap.add_argument("--temperature", type=float, default=0.7)
     ap.add_argument("--board-tail", type=int, default=40, help="board posts included in each prompt")
     ap.add_argument("--batch", action="store_true", help="skip clarify pause; fully automated")
+    ap.add_argument("--clarify-answers", metavar="FILE", help="pre-supplied USER answers; a 'CRITERIA:' line confirms criteria")
     ap.add_argument("--interactive", action="store_true", help="pause between rounds for user input")
     ap.add_argument("--dry-run", action="store_true", help="scripted responses, no API key needed")
     ap.add_argument("--selftest", action="store_true", help="run offline unit checks and exit")

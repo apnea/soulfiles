@@ -79,7 +79,16 @@ At any moment the user may:
 
 ## Open Questions (to be answered by Phase C observation, not debate)
 
-1. Turn-order policy details (skip rules, priority for direct questions)
-2. Budget accounting (tokens per post vs. per agent total)
-3. Memory write policy (what agents persist, and when)
-4. What actually breaks first when three agents debate on a board
+Phase C ran 8 sessions (2026-11-27, see worklog); status of each:
+
+1. Turn-order policy details - held in all sessions; PASS never used
+   (agents always contributed). Rotating order kept as-is.
+2. Budget accounting - API usage fields; ~11-18k tokens per agent for
+   a typical 1-3 round session; 50k default is comfortable.
+3. Memory write policy - currently auto-append of positions/agreements
+   per session, seeded into the next session. Not yet observed to
+   matter; revisit when sessions start building on prior memory.
+4. What breaks first - nothing, in 8 sessions: consensus in 1-3
+   rounds, no stalls, no objections. The forced-decision endgame and
+   OBJECTION path remain exercised only in dry runs; Phase D should
+   include a deliberately non-convergent session.
