@@ -63,8 +63,9 @@ original README - revisit after Phase C).
 - All three agents run the same underlying model; differentiation comes
   from SOUL files only.
 
-**Status:** Phase C complete - 8/8 sessions reached consensus, no
-stalls or failures; findings in worklog/2026-11-27-23-38-47. Phase D
-ready: protocol review against observations, a deliberately
-non-convergent session, platform selection, SOUL updates. Harness
-changes from the batch are uncommitted pending user instruction.
+**Status:** Phase C complete - 8/8 sessions consensus; X1 stretch test
+found constraint evasion (hybrid answer despite VOID rule) - findings
+and the pending re-run-vs-protocol-fixes decision in
+worklog/2026-11-28-13-11-50. Phase D queued: research-backed question,
+PROTOCOL v0.2 citation convention, non-convergent session, platform
+selection, SOUL updates.
